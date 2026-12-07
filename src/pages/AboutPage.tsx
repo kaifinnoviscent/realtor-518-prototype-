@@ -3,7 +3,7 @@ import { Compass, FileCheck2, Landmark, ShieldCheck } from 'lucide-react';
 import { usePrototype } from '../state/PrototypeContext';
 
 export function AboutPage() {
-  const { cmsContent } = usePrototype();
+  const { cmsContent, pageContent } = usePrototype();
 
   return (
     <>
@@ -30,16 +30,12 @@ export function AboutPage() {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              <h2 className="section-title">A boutique regional model built on clarity</h2>
+              <h2 className="section-title">{pageContent.about.storyHeading}</h2>
               <p style={{ color: 'var(--color-slate)' }}>
-                Real estate decisions across the 518 corridor span diverse property profiles—from
-                restored Center Square townhomes and Delmar colonials to Saratoga estates, Troy
-                mixed-use storefronts, and rural Columbia County acreage.
+                {pageContent.about.storyFirst}
               </p>
               <p style={{ color: 'var(--color-slate)' }}>
-                This client presentation prototype demonstrates how 518 Realty pairs calm,
-                editorial property discovery with an integrated Buyer Portal and internal CRM
-                workflow—keeping buyers informed and advisors organized without clutter.
+                {pageContent.about.storySecond}
               </p>
 
               <div className="alert alert--info">

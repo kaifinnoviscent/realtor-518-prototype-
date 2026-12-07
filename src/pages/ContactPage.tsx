@@ -3,17 +3,16 @@ import { EnquiryForm } from '../components/EnquiryForm';
 import { usePrototype } from '../state/PrototypeContext';
 
 export function ContactPage() {
-  const { adminSettings } = usePrototype();
+  const { adminSettings, pageContent } = usePrototype();
 
   return (
     <>
       <section className="page-banner">
         <div className="container">
           <div className="eyebrow">Contact 518 Realty</div>
-          <h1 className="page-banner__title">Schedule a Consultation or Property Briefing</h1>
+          <h1 className="page-banner__title">{pageContent.contact.title}</h1>
           <p style={{ marginTop: '0.5rem', color: 'var(--color-slate)', maxWidth: '62ch' }}>
-            Reach out to our illustrative regional brokerage desk. Every message submitted here
-            populates the Admin CRM Lead Inbox for client-walkthrough demonstration.
+            {pageContent.contact.intro}
           </p>
         </div>
       </section>
@@ -47,7 +46,7 @@ export function ContactPage() {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: 'var(--text-sm)', color: 'var(--color-slate)' }}>
                   <Clock size={17} style={{ color: 'var(--color-forest)', flexShrink: 0 }} aria-hidden="true" />
-                  <span>Mon–Sat · 9:00 AM – 6:00 PM · Sunday by Private Appointment (Demo)</span>
+                  <span>{pageContent.contact.hours}</span>
                 </div>
               </div>
             </div>

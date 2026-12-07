@@ -8,6 +8,7 @@ import {
   INITIAL_BUYER_PORTFOLIOS,
   INITIAL_CMS_CONTENT,
   INITIAL_CRM_LEADS,
+  INITIAL_PAGE_CONTENT,
   INITIAL_PROPERTIES,
   INITIAL_SYNC_LOGS,
   MARKET_ARTICLES,
@@ -27,6 +28,7 @@ import type {
   ManagedBuyerRecord,
   MarketArticle,
   MlsSyncLog,
+  PageContent,
   PropertyListing,
   SavedSearch,
 } from '../types/domain';
@@ -39,6 +41,8 @@ import {
   type ToastAction,
   type ToastMessage,
 } from './PrototypeContext';
+import { clearEvents, trackEvent } from '../utils/analytics';
+import { resetViewerPreferences } from '../utils/demoReset';
 
 const STORAGE_KEY = '518-realty-demo-state-v2';
 const LEGACY_STORAGE_KEY = '518-realty-demo-state-v1';
@@ -72,6 +76,8 @@ interface PersistedDemoState {
   cmsContent: CmsContent;
   syncLogs: MlsSyncLog[];
   adminSettings: AdminSettings;
+  articles: MarketArticle[];
+  pageContent: PageContent;
 }
 
 const DEFAULT_PERSISTED_STATE: PersistedDemoState = {
@@ -86,7 +92,19 @@ const DEFAULT_PERSISTED_STATE: PersistedDemoState = {
   cmsContent: INITIAL_CMS_CONTENT,
   syncLogs: INITIAL_SYNC_LOGS,
   adminSettings: INITIAL_ADMIN_SETTINGS,
+  articles: MARKET_ARTICLES,
+  pageContent: INITIAL_PAGE_CONTENT,
 };
+
+/** Stored page text may predate newer fields, so merge page by page over the defaults. */
+function mergePageContent(stored?: Partial<PageContent>): PageContent {
+  return {
+    about: { ...INITIAL_PAGE_CONTENT.about, ...stored?.about },
+    resources: { ...INITIAL_PAGE_CONTENT.resources, ...stored?.resources },
+    insights: { ...INITIAL_PAGE_CONTENT.insights, ...stored?.insights },
+    contact: { ...INITIAL_PAGE_CONTENT.contact, ...stored?.contact },
+  };
+}
 
 function sanitizeOfficeAddress(settings: AdminSettings): AdminSettings {
   if (settings.officeAddress?.includes('450 Broadway')) {
@@ -171,6 +189,8 @@ function loadPersistedState(): PersistedDemoState {
           ...INITIAL_ADMIN_SETTINGS,
           ...(parsed.adminSettings ?? {}),
         }),
+        articles: Array.isArray(parsed.articles) ? parsed.articles : MARKET_ARTICLES,
+        pageContent: mergePageContent(parsed.pageContent),
       };
     }
 
@@ -233,6 +253,8 @@ function loadPersistedState(): PersistedDemoState {
         ...INITIAL_ADMIN_SETTINGS,
         ...(v1.adminSettings ?? {}),
       }),
+      articles: MARKET_ARTICLES,
+      pageContent: INITIAL_PAGE_CONTENT,
     };
   } catch {
     return DEFAULT_PERSISTED_STATE;
@@ -243,7 +265,9 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
   const initial = useMemo(() => loadPersistedState(), []);
 
   const [advisors] = useState<AdvisorProfile[]>(INITIAL_ADVISORS);
-  const [articles] = useState<MarketArticle[]>(MARKET_ARTICLES);
+  const [articles, setArticles] = useState<MarketArticle[]>(initial.articles);
+  const [pageContent, setPageContent] = useState<PageContent>(initial.pageContent);
+  const publishedArticles = useMemo(() => articles.filter((a) => a.published !== false), [articles]);
 
   const [activeBuyerId, setActiveBuyerId] = useState<string | null>(initial.activeBuyerId);
   const [isAdminDemoSignedIn, setIsAdminDemoSignedIn] = useState<boolean>(
@@ -329,6 +353,8 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
         cmsContent,
         syncLogs,
         adminSettings,
+        articles,
+        pageContent,
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
@@ -345,6 +371,8 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
     cmsContent,
     syncLogs,
     adminSettings,
+    articles,
+    pageContent,
   ]);
 
   const pushToast = useCallback((text: string, action?: ToastAction) => {
@@ -377,6 +405,8 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
       } else {
         setGuestFavorites(nextList);
       }
+
+      if (!exists) trackEvent('property_saved', prop?.title ?? propertyId);
 
       pushToast(
         exists
@@ -594,7 +624,7 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
           ok: false,
           field: 'email',
           message:
-            'This demonstration buyer account is currently paused in Admin CRM. Reactivate it in Admin -> Buyer Accounts or choose another demo account.',
+            'This demonstration buyer account is currently paused by staff. Reactivate it in Staff Dashboard -> Buyer Accounts or choose another demo account.',
         };
       }
 
@@ -786,17 +816,18 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
         propertyTitle: payload.propertyTitle,
         type: payload.type,
         status: 'New',
-        assignedAgentId: prop?.agentId ?? adminSettings.defaultLeadAssignment,
+        assignedAgentId: payload.agentId ?? prop?.agentId ?? adminSettings.defaultLeadAssignment,
         requestedDate: payload.requestedDate,
         message: normMsg,
         notes: [],
         createdAt: `${today} ${nowTime}`,
       };
       setLeads((prev) => [newLead, ...prev]);
+      trackEvent('enquiry_sent', payload.type);
       pushToast(
         activeBuyerId
-          ? `${payload.type} recorded (demo) — visible in your Buyer Portal and the Admin CRM.`
-          : `${payload.type} recorded (demo) — visible in the Admin CRM lead inbox.`
+          ? `${payload.type} recorded (demo) — visible in your Buyer Portal and the Staff Dashboard.`
+          : `${payload.type} recorded (demo) — visible in the Staff Dashboard leads list.`
       );
       return { ok: true };
     },
@@ -905,7 +936,7 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
   const updateCmsContent = useCallback(
     (updates: Partial<CmsContent>) => {
       setCmsContent((prev) => ({ ...prev, ...updates }));
-      pushToast('Website CMS content updated for live prototype preview.');
+      pushToast('Homepage content published. Open the homepage to see it.');
     },
     [pushToast]
   );
@@ -970,6 +1001,34 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
     [pushToast]
   );
 
+  const saveArticle = useCallback(
+    (article: MarketArticle) => {
+      setArticles((prev) =>
+        prev.some((a) => a.id === article.id)
+          ? prev.map((a) => (a.id === article.id ? article : a))
+          : [article, ...prev]
+      );
+      pushToast(article.published === false ? 'Article saved as a draft.' : 'Article published.');
+    },
+    [pushToast]
+  );
+
+  const deleteArticle = useCallback(
+    (articleId: string) => {
+      setArticles((prev) => prev.filter((a) => a.id !== articleId));
+      pushToast('Article deleted.');
+    },
+    [pushToast]
+  );
+
+  const updatePageContent = useCallback(
+    (next: PageContent) => {
+      setPageContent(next);
+      pushToast('Page text published.');
+    },
+    [pushToast]
+  );
+
   const restoreDefaultAdminSettings = useCallback(() => {
     setAdminSettings(INITIAL_ADMIN_SETTINGS);
     pushToast('Brokerage prototype settings restored to defaults.');
@@ -987,7 +1046,11 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
     setSyncLogs(INITIAL_SYNC_LOGS);
     setIsMlsSyncing(false);
     setAdminSettings(INITIAL_ADMIN_SETTINGS);
+    setArticles(MARKET_ARTICLES);
+    setPageContent(INITIAL_PAGE_CONTENT);
     sessionPasscodesRef.current.clear();
+    clearEvents();
+    resetViewerPreferences();
     try {
       window.localStorage.removeItem(STORAGE_KEY);
       window.localStorage.removeItem(LEGACY_STORAGE_KEY);
@@ -1002,6 +1065,11 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
       properties,
       advisors,
       articles,
+      publishedArticles,
+      pageContent,
+      saveArticle,
+      deleteArticle,
+      updatePageContent,
       demoRole,
       isAdminDemoSignedIn,
       isBuyerSignedIn,
@@ -1052,6 +1120,11 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
       properties,
       advisors,
       articles,
+      publishedArticles,
+      pageContent,
+      saveArticle,
+      deleteArticle,
+      updatePageContent,
       demoRole,
       isAdminDemoSignedIn,
       isBuyerSignedIn,

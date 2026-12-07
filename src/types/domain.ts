@@ -65,6 +65,16 @@ export interface MarketArticle {
   publishedAt: string;
   image: string;
   sections: { heading: string; body: string }[];
+  /** Drafts are hidden from the public site. Undefined means published. */
+  published?: boolean;
+}
+
+/** Staff-editable text for the standalone website pages. */
+export interface PageContent {
+  about: { storyHeading: string; storyFirst: string; storySecond: string };
+  resources: { title: string; intro: string };
+  insights: { title: string; intro: string };
+  contact: { title: string; intro: string; hours: string };
 }
 
 export interface SavedSearch {

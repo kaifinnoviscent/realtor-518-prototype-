@@ -15,6 +15,8 @@ import { EnquiryForm } from '../components/EnquiryForm';
 import { ModalDialog } from '../components/ModalDialog';
 import { PropertyCard } from '../components/PropertyCard';
 import { SchematicMap } from '../components/SchematicMap';
+import { InfoTip } from '../components/InfoTip';
+import { PROPERTY_STATUS_HELP } from '../data/help';
 import { usePrototype } from '../state/PrototypeContext';
 import { formatNumber, formatPrice, getPropertyStatusBadgeClass } from '../utils/format';
 import { isIllustration, thumbImageSrc } from '../utils/images';
@@ -133,6 +135,21 @@ function PropertyDetail({ propertyId }: { propertyId: string }) {
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>
                 {property.mlsNumber}
               </span>
+              <InfoTip topic="status and listing number">
+                <dl>
+                  <div>
+                    <dt>{property.status}</dt>
+                    <dd>{PROPERTY_STATUS_HELP[property.status]}</dd>
+                  </div>
+                  <div>
+                    <dt>{property.mlsNumber}</dt>
+                    <dd>
+                      The listing’s reference number. Quote it when you contact an agent. “DEMO” means this
+                      is a sample, not a real MLS listing.
+                    </dd>
+                  </div>
+                </dl>
+              </InfoTip>
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.5rem 1.5rem' }}>

@@ -210,7 +210,7 @@ test.describe('518 Realty Acceptance E2E & Responsive Verification', () => {
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('518-realty-leads-demo.csv');
 
-    await page.getByRole('button', { name: /mls sync & logs/i }).click();
+    await page.getByRole('button', { name: /mls listing feed/i }).click();
     await page.getByRole('button', { name: /run simulated sync check/i }).click();
     await expect(page.getByText(/simulated diagnostic check completed/i).first()).toBeVisible();
 

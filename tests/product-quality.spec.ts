@@ -155,7 +155,7 @@ test.describe('Enquiries and CRM data honesty', () => {
     await page.getByLabel(/email address/i).fill('riley@example.com');
     await page.getByLabel(/questions or notes/i).fill('Looking for a quiet office suite near Albany.');
     await page.getByRole('button', { name: /send enquiry/i }).click();
-    await expect(page.getByText(/logged in the admin crm lead inbox/i)).toBeVisible();
+    await expect(page.getByText(/kept in this browser only/i)).toBeVisible();
 
     await page.goto('/admin?section=leads');
     await page.getByRole('button', { name: 'Open lead: Riley Guest' }).click();
@@ -237,7 +237,7 @@ test.describe('Admin console', () => {
     await page.getByLabel('Add internal note').fill('Called back, left voicemail.');
     await expect(page.getByRole('button', { name: /save internal note/i })).toBeEnabled();
 
-    await page.getByRole('button', { name: /listings overview/i }).click();
+    await page.getByRole('button', { name: /property listings/i }).click();
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: /export csv/i }).click();
     const download = await downloadPromise;
@@ -425,6 +425,8 @@ test.describe('Product reviewer follow-up regressions', () => {
     await freshStart(page, '/admin?section=cms');
     const pressed = page.locator('button[aria-label$="on homepage"][aria-pressed="true"]');
     const unpressed = page.locator('button[aria-label$="on homepage"][aria-pressed="false"]');
+    // The staff dashboard loads on demand; wait for it before counting.
+    await expect(pressed.first()).toBeVisible();
     const featuredCount = await pressed.count();
     expect(featuredCount).toBeLessThanOrEqual(6);
     for (let i = featuredCount; i < 6; i++) await unpressed.first().click();
@@ -435,7 +437,10 @@ test.describe('Product reviewer follow-up regressions', () => {
 
   test('admin leads are listed newest first', async ({ page }) => {
     await freshStart(page, '/admin?section=leads');
-    const received = await page.locator('.crm-split tbody td[data-label="Received"]').allInnerTexts();
+    const dates = page.locator('.crm-split tbody td[data-label="Received"]');
+    // The staff dashboard loads on demand; wait for it before reading.
+    await expect(dates.first()).toBeVisible();
+    const received = await dates.allInnerTexts();
     expect(received.length).toBeGreaterThan(1);
     const sorted = [...received].sort((a, b) => b.trim().localeCompare(a.trim()));
     expect(received).toEqual(sorted);
@@ -611,21 +616,21 @@ test.describe('Admin CRM complete dummy workflows', () => {
     await expect(buyerInspector.getByRole('link', { name: 'Washington Park Corner Brownstone' })).toBeVisible();
 
     // Listings filter & edit status to Under Contract -> verify on public discovery
-    await page.getByRole('button', { name: /listings overview/i }).click();
+    await page.getByRole('button', { name: /property listings/i }).click();
     await page.getByLabel(/search listings/i).fill('Craftsman');
     await page.getByRole('button', { name: 'Edit listing: Sage Shingle Craftsman Porch Home' }).click();
     await page.getByLabel('Listing Status').selectOption('Under Contract');
     await page.getByRole('button', { name: /save listing changes/i }).click();
 
     // Website CMS discard changes
-    await page.getByRole('button', { name: /website cms/i }).click();
+    await page.getByRole('button', { name: /website content/i }).click();
     const originalHeadline = await page.getByLabel('Hero Headline').inputValue();
     await page.getByLabel('Hero Headline').fill('Temporary Unsaved Headline');
     await page.getByRole('button', { name: /discard changes/i }).click();
     await expect(page.getByLabel('Hero Headline')).toHaveValue(originalHeadline);
 
     // MLS failure simulation
-    await page.getByRole('button', { name: /mls sync & logs/i }).click();
+    await page.getByRole('button', { name: /mls listing feed/i }).click();
     await page.getByRole('button', { name: /simulate sync failure/i }).click();
     await expect(page.getByText('Simulated Error').first()).toBeVisible();
 

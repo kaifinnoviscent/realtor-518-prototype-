@@ -1,7 +1,10 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { SiteLayout } from './components/SiteLayout';
 import { PrototypeProvider } from './state/PrototypeProvider';
+import { usePrototype } from './state/PrototypeContext';
+import { trackEvent } from './utils/analytics';
+import { GuidePage } from './pages/GuidePage';
 import { HomePage } from './pages/HomePage';
 import { PropertiesPage } from './pages/PropertiesPage';
 import { PropertyDetailPage } from './pages/PropertyDetailPage';
@@ -13,8 +16,10 @@ import { InsightsPage } from './pages/InsightsPage';
 import { ContactPage } from './pages/ContactPage';
 import { AuthPage } from './pages/AuthPage';
 import { BuyerPortalPage } from './pages/BuyerPortalPage';
-import { AdminCrmPage } from './pages/AdminCrmPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+
+// Staff screens are loaded only when opened, so public visitors do not download them.
+const AdminCrmPage = lazy(() => import('./pages/AdminCrmPage').then((m) => ({ default: m.AdminCrmPage })));
 
 const ROUTE_META: { match: (path: string) => boolean; title: string; description: string }[] = [
   {
@@ -72,8 +77,13 @@ const ROUTE_META: { match: (path: string) => boolean; title: string; description
   },
   {
     match: (p) => p === '/admin',
-    title: 'Admin & CRM Operations Console — 518 Realty',
-    description: 'Manage CRM leads, showing requests, buyer accounts, Website CMS, and MLS sync logs.',
+    title: 'Staff Dashboard — 518 Realty',
+    description: 'Leads, showing requests, buyer accounts, website content and visitor analytics.',
+  },
+  {
+    match: (p) => p === '/guide',
+    title: 'How This Demo Works — 518 Realty',
+    description: 'The parts of the 518 Realty prototype, the words used and what is included.',
   },
 ];
 
@@ -111,20 +121,66 @@ function ScrollManager() {
   return null;
 }
 
+/** Creates the tag on first use, then keeps its value current. */
+function setHeadTag(selector: string, create: () => HTMLElement, attribute: string, value: string) {
+  let element = document.head.querySelector(selector);
+  if (!element) {
+    element = create();
+    document.head.appendChild(element);
+  }
+  element.setAttribute(attribute, value);
+}
+
+const metaTag = (key: 'name' | 'property', name: string) => () => {
+  const element = document.createElement('meta');
+  element.setAttribute(key, name);
+  return element;
+};
+
+/** Per-page title, description, canonical link and social preview tags, plus page-view tracking. */
 function RouteSeoManager() {
   const { pathname } = useLocation();
+  const { properties, advisors } = usePrototype();
+  const trackedPath = useRef('');
 
   useEffect(() => {
-    const meta = ROUTE_META.find((r) => r.match(pathname)) ?? {
-      title: 'Page Not Found — 518 Realty',
-      description: 'The requested 518 Realty prototype page could not be found.',
-    };
+    const property = properties.find((p) => pathname === `/properties/${p.id}`);
+    const advisor = advisors.find((a) => pathname === `/advisors/${a.id}`);
+    const meta = property
+      ? {
+          title: `${property.title}, ${property.city} — 518 Realty`,
+          description: property.description.slice(0, 155),
+        }
+      : advisor
+        ? {
+            title: `${advisor.name}, Real Estate Agent — 518 Realty`,
+            description: advisor.bio.slice(0, 155),
+          }
+        : ROUTE_META.find((r) => r.match(pathname)) ?? {
+            title: 'Page Not Found — 518 Realty',
+            description: 'The requested 518 Realty prototype page could not be found.',
+          };
+
     document.title = meta.title;
-    const desc = document.querySelector('meta[name="description"]');
-    if (desc) {
-      desc.setAttribute('content', meta.description);
-    }
-  }, [pathname]);
+    const url = `${window.location.origin}${pathname}`;
+    setHeadTag('meta[name="description"]', metaTag('name', 'description'), 'content', meta.description);
+    setHeadTag('meta[property="og:title"]', metaTag('property', 'og:title'), 'content', meta.title);
+    setHeadTag('meta[property="og:description"]', metaTag('property', 'og:description'), 'content', meta.description);
+    setHeadTag('meta[property="og:url"]', metaTag('property', 'og:url'), 'content', url);
+    setHeadTag(
+      'link[rel="canonical"]',
+      () => Object.assign(document.createElement('link'), { rel: 'canonical' }),
+      'href',
+      url
+    );
+
+    // Count public pages once per visit to a path; staff and demo-guide screens are not visitors.
+    if (trackedPath.current === pathname) return;
+    trackedPath.current = pathname;
+    if (pathname === '/admin' || pathname === '/guide') return;
+    trackEvent('page_view', pathname === '/' ? 'Homepage' : meta.title.split(' — ')[0]);
+    if (property) trackEvent('property_view', property.id);
+  }, [pathname, properties, advisors]);
 
   return null;
 }
@@ -136,7 +192,14 @@ export function App() {
         <ScrollManager />
         <RouteSeoManager />
         <Routes>
-          <Route path="/admin" element={<AdminCrmPage />} />
+          <Route
+            path="/admin"
+            element={
+              <Suspense fallback={<p role="status" style={{ padding: '2rem' }}>Loading staff dashboard…</p>}>
+                <AdminCrmPage />
+              </Suspense>
+            }
+          />
           <Route
             path="*"
             element={
@@ -154,6 +217,7 @@ export function App() {
                   <Route path="/login" element={<AuthPage initialMode="login" />} />
                   <Route path="/register" element={<AuthPage initialMode="register" />} />
                   <Route path="/buyer" element={<BuyerPortalPage />} />
+                  <Route path="/guide" element={<GuidePage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
               </SiteLayout>

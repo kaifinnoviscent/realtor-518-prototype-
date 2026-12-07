@@ -2,24 +2,31 @@ import { Link } from 'react-router-dom';
 import { usePrototype } from '../state/PrototypeContext';
 
 export function InsightsPage() {
-  const { articles } = usePrototype();
+  const { publishedArticles, pageContent } = usePrototype();
 
   return (
     <>
       <section className="page-banner">
         <div className="container">
           <div className="eyebrow">Blog &amp; Market Information · Sample Editorial</div>
-          <h1 className="page-banner__title">518 Regional Perspectives</h1>
+          <h1 className="page-banner__title">{pageContent.insights.title}</h1>
           <p style={{ marginTop: '0.5rem', color: 'var(--color-slate)', maxWidth: '62ch' }}>
-            Illustrative articles and market briefs demonstrating editorial publishing layout. Live
-            regional market statistics will be supplied from verified brokerage sources.
+            {pageContent.insights.intro}
           </p>
         </div>
       </section>
 
       <section className="section">
         <div className="container container--narrow" style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
-          {articles.map((article) => (
+          {publishedArticles.length === 0 && (
+            <div className="empty-state">
+              <p>No articles are published yet.</p>
+              <Link to="/properties" className="btn btn--primary btn--sm">
+                Browse Listings
+              </Link>
+            </div>
+          )}
+          {publishedArticles.map((article) => (
             <article
               key={article.id}
               id={article.slug}
@@ -44,8 +51,8 @@ export function InsightsPage() {
                 <p style={{ fontSize: 'var(--text-lg)', color: 'var(--color-slate)' }}>{article.excerpt}</p>
 
                 <div style={{ display: 'grid', gap: '1.25rem', marginTop: '0.5rem', paddingTop: '1.25rem', borderTop: '1px solid var(--color-border-subtle)' }}>
-                  {article.sections.map((sec) => (
-                    <div key={sec.heading}>
+                  {article.sections.map((sec, index) => (
+                    <div key={`${index}-${sec.heading}`}>
                       <h3 style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--text-base)', fontWeight: 600, marginBottom: '0.35rem' }}>
                         {sec.heading}
                       </h3>

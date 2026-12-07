@@ -73,8 +73,11 @@ export function SiteLayout({ children }: { children: React.ReactNode }) {
                 Buyer Portal ({buyerAccount.fullName})
               </Link>
             )}
+            <Link to="/guide" className="demo-ribbon__link">
+              How this demo works
+            </Link>
             <Link to="/admin" className="demo-ribbon__link">
-              Admin &amp; CRM Console
+              Staff Dashboard
             </Link>
             <button
               type="button"
@@ -225,7 +228,10 @@ export function SiteLayout({ children }: { children: React.ReactNode }) {
               </Link>
               <Link to="/admin" className="btn btn--secondary btn--full">
                 <ShieldCheck size={16} aria-hidden="true" />
-                <span>Admin &amp; CRM Console (Demo)</span>
+                <span>Staff Dashboard (Demo)</span>
+              </Link>
+              <Link to="/guide" className="btn btn--secondary btn--full">
+                How this demo works
               </Link>
             </div>
           </nav>
@@ -360,7 +366,12 @@ export function SiteLayout({ children }: { children: React.ReactNode }) {
                 </li>
                 <li>
                   <Link to="/admin" className="site-footer__link">
-                    Admin &amp; CRM Console
+                    Staff Dashboard (CRM)
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/guide" className="site-footer__link">
+                    How this demo works
                   </Link>
                 </li>
               </ul>

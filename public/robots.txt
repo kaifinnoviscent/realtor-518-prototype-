@@ -1,0 +1,4 @@
+# Demonstration site with sample listings: not for search engines.
+# At production launch, allow crawling and add a Sitemap line for the real domain.
+User-agent: *
+Disallow: /

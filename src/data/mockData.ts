@@ -9,6 +9,7 @@ import type {
   ManagedBuyerRecord,
   MarketArticle,
   MlsSyncLog,
+  PageContent,
   PropertyListing,
   SavedSearch,
 } from '../types/domain';
@@ -866,6 +867,32 @@ export const INITIAL_CMS_CONTENT: CmsContent = {
   brokerageSummary:
     '518 Realty is structured around unhurried advisory, clear property documentation, and deep familiarity with neighborhoods from Saratoga Springs to the Southern Valley.',
   featuredPropertyIds: ['prop-101', 'prop-102', 'prop-103', 'prop-104', 'prop-106', 'prop-107'],
+};
+
+export const INITIAL_PAGE_CONTENT: PageContent = {
+  about: {
+    storyHeading: 'A local brokerage that explains things clearly',
+    storyFirst:
+      'Homes across the 518 region are very different from one another: restored Center Square townhomes, Delmar colonials, Saratoga estates, Troy storefronts and rural Columbia County land.',
+    storySecond:
+      'This prototype shows how 518 Realty could let people search those properties, save the ones they like and ask for a visit, while staff see every request in one place and follow up.',
+  },
+  resources: {
+    title: 'Buying or selling, step by step',
+    intro:
+      'What happens at each stage, what you need to do, and simple tools to plan your money. Written in plain language.',
+  },
+  insights: {
+    title: '518 Regional Perspectives',
+    intro:
+      'Illustrative articles and market briefs showing how publishing works. Live market statistics will be supplied from verified brokerage sources.',
+  },
+  contact: {
+    title: 'Talk to 518 Realty',
+    intro:
+      'Ask a question or request a visit. In this prototype your message appears in the staff dashboard; nothing is emailed.',
+    hours: 'Mon–Sat · 9:00 AM – 6:00 PM · Sunday by Private Appointment (Demo)',
+  },
 };
 
 export const INITIAL_SYNC_LOGS: MlsSyncLog[] = [

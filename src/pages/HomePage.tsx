@@ -18,7 +18,7 @@ import { usePrototype } from '../state/PrototypeContext';
 import { cardImageProps } from '../utils/images';
 
 export function HomePage() {
-  const { properties, advisors, articles, cmsContent, adminSettings } = usePrototype();
+  const { properties, advisors, publishedArticles, cmsContent, adminSettings } = usePrototype();
   const navigate = useNavigate();
 
   const [locationQuery, setLocationQuery] = useState('');
@@ -252,8 +252,7 @@ export function HomePage() {
                 Featured properties across the 518 region
               </h2>
               <p className="section-subtitle">
-                A selection of illustrative residential, commercial and land listings, chosen in the
-                Admin CMS.
+                A few sample homes, commercial buildings and land parcels worth a look.
               </p>
             </div>
             <Link to="/properties" className="btn btn--secondary">
@@ -363,22 +362,22 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 5. Agent / Advisor Directory Preview */}
+      {/* 5. Agents: who to contact */}
       <section className="section section--stone" aria-labelledby="advisors-heading">
         <div className="container">
           <div className="section-header">
             <div className="section-header__copy">
-              <div className="eyebrow">Advisory Team · Illustrative Profiles</div>
+              <div className="eyebrow">Our Agents · Sample Profiles</div>
               <h2 id="advisors-heading" className="section-title">
-                Dedicated regional representation
+                Who can help you
               </h2>
               <p className="section-subtitle">
-                Sample advisor profiles included to demonstrate directory navigation, specialty
-                filtering, and direct lead routing.
+                Pick the agent who knows the area or type of property you care about and send them a
+                message. It goes straight to that person.
               </p>
             </div>
             <Link to="/advisors" className="btn btn--secondary">
-              <span>Full advisor directory</span>
+              <span>See all agents</span>
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
@@ -413,22 +412,30 @@ export function HomePage() {
                   </div>
                 </div>
 
-                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-slate)' }}>{advisor.bio}</p>
-
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: 'auto' }}>
-                  {advisor.specialties.slice(0, 2).map((spec) => (
-                    <span key={spec} className="badge badge--stone">
-                      {spec}
-                    </span>
-                  ))}
+                <div>
+                  <p style={{ fontSize: 'var(--text-xs)', fontWeight: 700, marginBottom: '0.35rem' }}>
+                    Ask me about
+                  </p>
+                  <ul style={{ display: 'grid', gap: '0.2rem', fontSize: 'var(--text-sm)', color: 'var(--color-slate)' }}>
+                    {advisor.specialties.map((spec) => (
+                      <li key={spec}>{spec}</li>
+                    ))}
+                  </ul>
                 </div>
 
-                <Link
-                  to={`/advisors/${advisor.id}`}
-                  className="btn btn--secondary btn--sm btn--full"
-                >
-                  View Profile
-                </Link>
+                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', marginTop: 'auto' }}>
+                  Speaks {advisor.languages.join(' & ')} ·{' '}
+                  {listingsLabel(countBy((p) => p.agentId === advisor.id))}
+                </p>
+
+                <div style={{ display: 'grid', gap: '0.5rem' }}>
+                  <Link to={`/advisors/${advisor.id}#contact`} className="btn btn--primary btn--sm btn--full">
+                    Message {advisor.name.split(' ')[0]}
+                  </Link>
+                  <Link to={`/advisors/${advisor.id}`} className="btn btn--secondary btn--sm btn--full">
+                    Profile &amp; listings
+                  </Link>
+                </div>
               </article>
             ))}
           </div>
@@ -492,7 +499,7 @@ export function HomePage() {
           </div>
 
           <div className="grid-3">
-            {articles.map((article) => (
+            {publishedArticles.slice(0, 3).map((article) => (
               <article key={article.id} className="surface-card" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                 <img
                   {...cardImageProps(article.image)}
@@ -563,8 +570,8 @@ export function HomePage() {
                   <span>{adminSettings.officeAddress}</span>
                 </div>
                 <div style={{ fontSize: 'var(--text-xs)', color: 'rgba(250,247,242,0.72)' }}>
-                  Prototype note: Enquiries submitted here automatically appear in the Admin &amp; CRM
-                  Lead Console and your Buyer Portal Enquiry History.
+                  Demo note: your message appears in the Staff Dashboard and, if you are signed in,
+                  in your enquiry history. No email is sent.
                 </div>
               </div>
             </div>

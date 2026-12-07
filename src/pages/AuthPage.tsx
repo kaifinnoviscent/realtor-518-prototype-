@@ -144,7 +144,7 @@ export function AuthPage({ initialMode = 'login' }: { initialMode?: 'login' | 'r
               <span style={{ fontSize: 'var(--text-sm)' }}>
                 You are in Demo Administrator mode.{' '}
                 <Link to="/admin" style={{ fontWeight: 600, textDecoration: 'underline' }}>
-                  Open Admin Console
+                  Open Staff Dashboard
                 </Link>
               </span>
             </div>

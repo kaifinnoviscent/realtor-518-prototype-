@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
+  BarChart3,
   Building,
   CalendarClock,
   Database,
@@ -16,40 +17,63 @@ import {
   Star,
   Users,
 } from 'lucide-react';
+import { AnalyticsPanel } from '../components/admin/AnalyticsPanel';
+import { ArticleManager } from '../components/admin/ArticleManager';
+import { PageTextEditor } from '../components/admin/PageTextEditor';
+import { SectionHelp, type AdminSection } from '../components/admin/sectionHelp';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { InfoTip } from '../components/InfoTip';
 import { ToastViewport } from '../components/ToastViewport';
+import { LEAD_STATUS_HELP, PROPERTY_STATUS_HELP } from '../data/help';
 import { INITIAL_ADMIN_SETTINGS } from '../data/mockData';
 import { usePrototype } from '../state/PrototypeContext';
 import type { CmsContent, LeadStatus, PropertyCategory, PropertyStatus } from '../types/domain';
 import { formatPrice, getLeadStatusBadgeClass, getPropertyStatusBadgeClass } from '../utils/format';
 import { smoothBehavior } from '../utils/motion';
 
-type AdminSection =
-  | 'overview'
-  | 'leads'
-  | 'showings'
-  | 'buyers'
-  | 'cms'
-  | 'listings'
-  | 'mls'
-  | 'settings';
-
 type LeadSort = 'newest' | 'oldest' | 'name' | 'status';
 
-const ADMIN_NAV: { id: AdminSection; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
-  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'leads', label: 'Leads & Enquiries', icon: Inbox },
-  { id: 'showings', label: 'Showing Requests', icon: CalendarClock },
-  { id: 'buyers', label: 'Buyer Accounts', icon: Users },
-  { id: 'cms', label: 'Website CMS', icon: FileEdit },
-  { id: 'listings', label: 'Listings Overview', icon: Building },
-  { id: 'mls', label: 'MLS Sync & Logs', icon: Database },
-  { id: 'settings', label: 'Settings', icon: Settings },
+const ADMIN_NAV: {
+  id: AdminSection;
+  label: string;
+  hint: string;
+  icon: React.ComponentType<{ size?: number }>;
+}[] = [
+  { id: 'overview', label: 'Dashboard', hint: 'Today at a glance', icon: LayoutDashboard },
+  { id: 'leads', label: 'Leads & Enquiries', hint: 'People who contacted you', icon: Inbox },
+  { id: 'showings', label: 'Showing Requests', hint: 'Property visit requests', icon: CalendarClock },
+  { id: 'buyers', label: 'Buyer Accounts', hint: 'Registered visitors', icon: Users },
+  { id: 'listings', label: 'Property Listings', hint: 'Homes shown on the site', icon: Building },
+  { id: 'cms', label: 'Website Content', hint: 'Edit pages and articles', icon: FileEdit },
+  { id: 'analytics', label: 'Visitor Analytics', hint: 'What visitors look at', icon: BarChart3 },
+  { id: 'mls', label: 'MLS Listing Feed', hint: 'Automatic property updates', icon: Database },
+  { id: 'settings', label: 'Settings', hint: 'Business contact details', icon: Settings },
 ];
+
+function LeadStatusTip() {
+  return (
+    <InfoTip topic="lead stages">
+      <dl>
+        {LEAD_STATUSES.map((status) => (
+          <div key={status}>
+            <dt>{status}</dt>
+            <dd>{LEAD_STATUS_HELP[status]}</dd>
+          </div>
+        ))}
+      </dl>
+    </InfoTip>
+  );
+}
 
 const LEAD_STATUSES: LeadStatus[] = ['New', 'Contacted', 'Showing Scheduled', 'Qualified', 'Archived'];
 const PROPERTY_STATUSES: PropertyStatus[] = ['Active', 'New Listing', 'Open House', 'Under Contract'];
 const PROPERTY_CATEGORIES: PropertyCategory[] = ['Residential', 'Commercial', 'Land'];
+
+const CMS_TABS = [
+  { id: 'home', label: 'Homepage' },
+  { id: 'pages', label: 'Page text' },
+  { id: 'articles', label: 'Articles' },
+];
 
 /** The homepage featured grid shows at most this many listings. */
 const MAX_FEATURED = 6;
@@ -83,11 +107,14 @@ export function AdminCrmPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSection = (searchParams.get('section') as AdminSection) || 'overview';
+  const cmsTab = CMS_TABS.find((t) => t.id === searchParams.get('tab'))?.id ?? 'home';
 
   // Leads & Showings state
   const [leadFilterStatus, setLeadFilterStatus] = useState<string>('');
   const [leadSearch, setLeadSearch] = useState('');
   const [leadSort, setLeadSort] = useState<LeadSort>('newest');
+  const [leadAgentFilter, setLeadAgentFilter] = useState('');
+  const [leadTypeFilter, setLeadTypeFilter] = useState('');
   const [selectedLeadId, setSelectedLeadId] = useState<string>(leads[0]?.id ?? '');
   // The note draft belongs to one lead, so it can never be saved against a different lead
   // when the inspector switches (e.g. the lead leaves the current filter after a status change).
@@ -194,11 +221,22 @@ export function AdminCrmPage() {
     setSearchParams({ section: sec }, { replace: true });
   };
 
+  /** Open Leads from a dashboard number box with no leftover filters, so the list matches the number. */
+  const openLeads = (status: string) => {
+    setLeadSearch('');
+    setLeadAgentFilter('');
+    setLeadTypeFilter('');
+    setLeadFilterStatus(status);
+    setSection('leads');
+  };
+
   const filteredLeads = useMemo(() => {
     const q = leadSearch.trim().toLowerCase();
     const list = leads.filter((l) => {
       if (activeSection === 'showings' && l.type !== 'Showing Request') return false;
       if (leadFilterStatus && l.status !== leadFilterStatus) return false;
+      if (leadAgentFilter && l.assignedAgentId !== leadAgentFilter) return false;
+      if (activeSection === 'leads' && leadTypeFilter && l.type !== leadTypeFilter) return false;
       if (q) {
         const hay = `${l.name} ${l.email} ${l.propertyTitle} ${l.message}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -218,7 +256,7 @@ export function AdminCrmPage() {
           return b.createdAt.localeCompare(a.createdAt);
       }
     });
-  }, [leads, activeSection, leadFilterStatus, leadSearch, leadSort]);
+  }, [leads, activeSection, leadFilterStatus, leadSearch, leadSort, leadAgentFilter, leadTypeFilter]);
 
   // The inspector only shows a lead that is visible in the current list/filter.
   const selectedLead = filteredLeads.find((l) => l.id === selectedLeadId) ?? filteredLeads[0] ?? null;
@@ -339,10 +377,10 @@ export function AdminCrmPage() {
             </span>
             <span className="brand-mark__text">
               <span className="brand-mark__name" style={{ color: 'var(--color-ivory)' }}>
-                518 Realty CRM
+                518 Realty
               </span>
               <span className="brand-mark__sub" style={{ color: 'var(--color-brass-light)' }}>
-                Operations Console
+                Staff Dashboard
               </span>
             </span>
           </Link>
@@ -357,10 +395,17 @@ export function AdminCrmPage() {
                 type="button"
                 className="admin-sidebar__btn"
                 aria-current={activeSection === item.id ? 'page' : undefined}
+                aria-label={item.label}
+                aria-describedby={`admin-nav-hint-${item.id}`}
                 onClick={() => setSection(item.id)}
               >
                 <Icon size={16} aria-hidden="true" />
-                <span>{item.label}</span>
+                <span className="admin-sidebar__text">
+                  <span>{item.label}</span>
+                  <span id={`admin-nav-hint-${item.id}`} className="admin-sidebar__hint">
+                    {item.hint}
+                  </span>
+                </span>
               </button>
             );
           })}
@@ -371,9 +416,12 @@ export function AdminCrmPage() {
             <strong style={{ color: 'var(--color-brass-light)', display: 'block', marginBottom: '0.2rem' }}>
               {isAdminDemoSignedIn ? 'Demo Admin Session Active' : 'Demo Operational Data'}
             </strong>
-            Local state only — no live RESO API or production CRM persistence.
+            Changes are saved in this browser only. No MLS feed or shared database is connected.
           </div>
 
+          <Link to="/guide" className="btn btn--secondary btn--sm btn--full">
+            How this demo works
+          </Link>
           <Link to="/" className="btn btn--secondary btn--sm btn--full">
             <ArrowLeft size={14} aria-hidden="true" />
             <span>Back to Public Site</span>
@@ -419,44 +467,43 @@ export function AdminCrmPage() {
           </div>
         </header>
 
+        <SectionHelp section={ADMIN_NAV.some((n) => n.id === activeSection) ? activeSection : 'overview'} />
+
         {/* OVERVIEW */}
         {activeSection === 'overview' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             <div className="grid-4">
-              <button type="button" className="metric-tile metric-tile--action" onClick={() => setSection('leads')}>
-                <div className="metric-tile__label">Total CRM Leads</div>
+              <button type="button" className="metric-tile metric-tile--action" onClick={() => openLeads('')}>
+                <div className="metric-tile__label">All Leads</div>
                 <div className="metric-tile__value">{leads.length}</div>
-                <div className="metric-tile__note">Sample &amp; session enquiries</div>
+                <div className="metric-tile__note">Everyone who has contacted you</div>
               </button>
               <button
                 type="button"
                 className="metric-tile metric-tile--action"
-                onClick={() => {
-                  setLeadFilterStatus('New');
-                  setSection('leads');
-                }}
+                onClick={() => openLeads('New')}
               >
-                <div className="metric-tile__label">New / Awaiting Triage</div>
+                <div className="metric-tile__label">Waiting for a Reply</div>
                 <div className="metric-tile__value">{newLeadsCount}</div>
-                <div className="metric-tile__note">Require advisor outreach</div>
+                <div className="metric-tile__note">New leads nobody has contacted</div>
               </button>
               <button type="button" className="metric-tile metric-tile--action" onClick={() => setSection('showings')}>
                 <div className="metric-tile__label">Showing Requests</div>
                 <div className="metric-tile__value">{showingCount}</div>
-                <div className="metric-tile__note">Private &amp; open house slots</div>
+                <div className="metric-tile__note">People asking to visit a property</div>
               </button>
               <button type="button" className="metric-tile metric-tile--action" onClick={() => setSection('listings')}>
-                <div className="metric-tile__label">Demo Inventory</div>
+                <div className="metric-tile__label">Properties on the Site</div>
                 <div className="metric-tile__value">{properties.length}</div>
                 <div className="metric-tile__note">
-                  {residentialCount} Res · {commercialCount} Com · {landCount} Land ({cmsContent.featuredPropertyIds.length} featured)
+                  {residentialCount} homes · {commercialCount} commercial · {landCount} land
                 </div>
               </button>
             </div>
 
             <div className="grid-3">
               <button type="button" className="metric-tile metric-tile--action" onClick={() => setSection('buyers')}>
-                <div className="metric-tile__label">Demo Buyer Accounts</div>
+                <div className="metric-tile__label">Registered Buyers</div>
                 <div className="metric-tile__value">{managedBuyers.length}</div>
                 <div className="metric-tile__note">
                   {managedBuyers.filter((b) => b.status === 'Active').length} active ·{' '}
@@ -464,14 +511,14 @@ export function AdminCrmPage() {
                 </div>
               </button>
               <button type="button" className="metric-tile metric-tile--action" onClick={() => setSection('cms')}>
-                <div className="metric-tile__label">Homepage Featured Slots</div>
+                <div className="metric-tile__label">Featured on Homepage</div>
                 <div className="metric-tile__value">
                   {cmsContent.featuredPropertyIds.length} / {MAX_FEATURED}
                 </div>
-                <div className="metric-tile__note">Manage Website CMS &amp; hero copy</div>
+                <div className="metric-tile__note">Properties highlighted to visitors</div>
               </button>
               <button type="button" className="metric-tile metric-tile--action" onClick={() => setSection('mls')}>
-                <div className="metric-tile__label">Latest Simulated MLS Check</div>
+                <div className="metric-tile__label">Last Listing Update (Simulated)</div>
                 <div className="metric-tile__value" style={{ fontSize: '1.25rem', lineHeight: 1.4 }}>
                   {latestSync?.status ?? 'Idle'}
                 </div>
@@ -479,6 +526,28 @@ export function AdminCrmPage() {
                   {latestSync?.timestamp ?? 'No sync run yet'}
                 </div>
               </button>
+            </div>
+
+            <div className="surface-card" style={{ padding: '1.5rem' }}>
+              <h2 style={{ fontSize: '1.4rem', marginBottom: '1rem' }}>How a website message reaches your team</h2>
+              <ol className="flow">
+                <li>
+                  <strong>Visitor sends a form</strong>
+                  <span>A question or a request to see a property.</span>
+                </li>
+                <li>
+                  <strong>It appears as “New”</strong>
+                  <span>Listed under Leads &amp; Enquiries automatically.</span>
+                </li>
+                <li>
+                  <strong>An agent takes it</strong>
+                  <span>Assigned automatically; you can change who.</span>
+                </li>
+                <li>
+                  <strong>You follow up</strong>
+                  <span>Call or email, update the status, add notes.</span>
+                </li>
+              </ol>
             </div>
 
             <div className="surface-card" style={{ padding: '1.5rem' }}>
@@ -559,6 +628,14 @@ export function AdminCrmPage() {
                 </button>
               ))}
             </div>
+            <div className="label-row" style={{ marginTop: '-0.5rem', fontSize: 'var(--text-sm)', color: 'var(--color-slate)' }}>
+              <span>
+                {leadFilterStatus
+                  ? `${leadFilterStatus}: ${LEAD_STATUS_HELP[leadFilterStatus as LeadStatus]}`
+                  : 'Status shows how far you have got with each person.'}
+              </span>
+              <LeadStatusTip />
+            </div>
             <div className="surface-card" style={{ padding: '1rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
               <input
                 type="search"
@@ -569,6 +646,33 @@ export function AdminCrmPage() {
                 value={leadSearch}
                 onChange={(e) => setLeadSearch(e.target.value)}
               />
+
+              <select
+                aria-label="Show leads handled by"
+                className="field__select field__select--compact"
+                value={leadAgentFilter}
+                onChange={(e) => setLeadAgentFilter(e.target.value)}
+              >
+                <option value="">All agents</option>
+                {advisors.map((adv) => (
+                  <option key={adv.id} value={adv.id}>
+                    {adv.name}
+                  </option>
+                ))}
+              </select>
+              {activeSection === 'leads' && (
+                <select
+                  aria-label="Show request type"
+                  className="field__select field__select--compact"
+                  value={leadTypeFilter}
+                  onChange={(e) => setLeadTypeFilter(e.target.value)}
+                >
+                  <option value="">All request types</option>
+                  <option value="Enquiry">Property enquiry</option>
+                  <option value="Showing Request">Showing request</option>
+                  <option value="General Contact">General contact</option>
+                </select>
+              )}
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                 <label htmlFor="lead-sort-select" style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--color-muted)', whiteSpace: 'nowrap' }}>
@@ -587,6 +691,9 @@ export function AdminCrmPage() {
                 </select>
               </div>
 
+              <InfoTip topic="spreadsheet download">
+                Downloads the leads currently listed as a file that opens in Excel or Google Sheets.
+              </InfoTip>
               <button
                 type="button"
                 className="btn btn--secondary btn--sm"
@@ -664,13 +771,15 @@ export function AdminCrmPage() {
                     {filteredLeads.length === 0 && (
                       <tr>
                         <td colSpan={5} className="data-table__empty">
-                          No leads match this search or status.{' '}
+                          No leads match these filters.{' '}
                           <button
                             type="button"
                             className="link-btn"
                             onClick={() => {
                               setLeadSearch('');
                               setLeadFilterStatus('');
+                              setLeadAgentFilter('');
+                              setLeadTypeFilter('');
                             }}
                           >
                             Clear filters
@@ -723,7 +832,10 @@ export function AdminCrmPage() {
 
                   <div className="form-row form-row--2">
                     <div className="field">
-                      <label className="field__label" htmlFor="lead-status-select">Lead Status</label>
+                      <div className="label-row">
+                        <label className="field__label" htmlFor="lead-status-select">Lead Status</label>
+                        <LeadStatusTip />
+                      </div>
                       <select
                         id="lead-status-select"
                         className="field__select"
@@ -739,7 +851,12 @@ export function AdminCrmPage() {
                     </div>
 
                     <div className="field">
-                      <label className="field__label" htmlFor="lead-advisor-select">Assigned Advisor</label>
+                      <div className="label-row">
+                        <label className="field__label" htmlFor="lead-advisor-select">Assigned Advisor</label>
+                        <InfoTip topic="who handles it">
+                          The agent responsible for replying to this person.
+                        </InfoTip>
+                      </div>
                       <select
                         id="lead-advisor-select"
                         className="field__select"
@@ -756,9 +873,14 @@ export function AdminCrmPage() {
                   </div>
 
                   <div style={{ borderTop: '1px solid var(--color-border-subtle)', paddingTop: '1rem' }}>
-                    <h3 style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--text-sm)', fontWeight: 700, marginBottom: '0.65rem' }}>
-                      Internal CRM Notes ({selectedLead.notes.length})
-                    </h3>
+                    <div className="label-row" style={{ marginBottom: '0.65rem' }}>
+                      <h3 style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--text-sm)', fontWeight: 700 }}>
+                        Internal CRM Notes ({selectedLead.notes.length})
+                      </h3>
+                      <InfoTip topic="private notes">
+                        Notes for your team only, such as “called, call back Friday”. The visitor never sees them.
+                      </InfoTip>
+                    </div>
                     {selectedLead.notes.length === 0 ? (
                       <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', marginBottom: '0.75rem' }}>
                         No internal notes yet. Add a follow-up note below.
@@ -1032,11 +1154,39 @@ export function AdminCrmPage() {
 
         {/* WEBSITE CMS & FEATURED PROPERTIES */}
         {activeSection === 'cms' && (
+          <div style={{ marginBottom: '1.25rem' }}>
+            <div className="segmented-control" role="group" aria-label="What to edit">
+              {CMS_TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className="segmented-control__btn"
+                  aria-pressed={cmsTab === tab.id}
+                  onClick={() => setSearchParams({ section: 'cms', tab: tab.id }, { replace: true })}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {/* Kept mounted (hidden) so half-written text survives switching between the tabs. */}
+        {activeSection === 'cms' && (
+          <>
+            <div hidden={cmsTab !== 'pages'}>
+              <PageTextEditor />
+            </div>
+            <div hidden={cmsTab !== 'articles'}>
+              <ArticleManager />
+            </div>
+          </>
+        )}
+        {activeSection === 'cms' && cmsTab === 'home' && (
           <div className="grid-2" style={{ alignItems: 'start' }}>
             <div className="surface-card" style={{ padding: '1.5rem' }}>
-              <h2 style={{ fontSize: '1.5rem', marginBottom: '0.35rem' }}>Homepage &amp; Editorial CMS</h2>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '0.35rem' }}>Homepage text</h2>
               <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-slate)', marginBottom: '1.25rem' }}>
-                Updates immediately reflect on the live Public Homepage in this prototype.
+                Changes appear on the homepage as soon as you publish. The brokerage intro also heads the About page.
               </p>
 
               <form
@@ -1065,7 +1215,7 @@ export function AdminCrmPage() {
                   </div>
                 )}
                 <div className="field">
-                  <label className="field__label" htmlFor="cms-banner">Announcement Ribbon</label>
+                  <label className="field__label" htmlFor="cms-banner">Announcement Ribbon (the thin bar at the very top)</label>
                   <input
                     id="cms-banner"
                     type="text"
@@ -1163,7 +1313,7 @@ export function AdminCrmPage() {
                 Featured Homepage Listings ({cmsContent.featuredPropertyIds.length})
               </h2>
               <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-slate)', marginBottom: '1.25rem' }}>
-                Select which demonstration properties appear in the Homepage Featured grid (up to {MAX_FEATURED}).
+                Choose which properties are highlighted on the homepage (up to {MAX_FEATURED}).
               </p>
               {cmsContent.featuredPropertyIds.length >= MAX_FEATURED && (
                 <p className="alert alert--info" style={{ marginBottom: '1rem', fontSize: 'var(--text-sm)' }}>
@@ -1218,6 +1368,8 @@ export function AdminCrmPage() {
             </div>
           </div>
         )}
+
+        {activeSection === 'analytics' && <AnalyticsPanel />}
 
         {/* PROPERTY LISTINGS OVERVIEW */}
         {activeSection === 'listings' && (
@@ -1283,6 +1435,20 @@ export function AdminCrmPage() {
                 <Download size={14} aria-hidden="true" />
                 <span>Export CSV</span>
               </button>
+            </div>
+
+            <div className="label-row" style={{ fontSize: 'var(--text-sm)', color: 'var(--color-slate)' }}>
+              What each property status means
+              <InfoTip topic="property statuses">
+                <dl>
+                  {PROPERTY_STATUSES.map((status) => (
+                    <div key={status}>
+                      <dt>{status}</dt>
+                      <dd>{PROPERTY_STATUS_HELP[status]}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </InfoTip>
             </div>
 
             <div className="crm-split">
@@ -1483,12 +1649,12 @@ export function AdminCrmPage() {
             <div className="surface-card" style={{ padding: '1.5rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
               <div>
                 <span className="badge badge--warning" style={{ marginBottom: '0.4rem' }}>
-                  RESO Web API Integration Excluded from Prototype
+                  Not connected: sample data only
                 </span>
-                <h2 style={{ fontSize: '1.5rem' }}>MLS Synchronization Placeholder</h2>
+                <h2 style={{ fontSize: '1.5rem' }}>Automatic listing updates</h2>
                 <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-slate)', marginTop: '0.25rem', maxWidth: '58ch' }}>
-                  Live MLS authentication and scheduled RESO ingestion are simulated locally. Trigger
-                  a simulated health check or error-state log below.
+                  Connecting a real feed needs approval from your MLS provider. Until then these buttons
+                  show how a successful or failed update would be recorded.
                 </p>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -1529,14 +1695,14 @@ export function AdminCrmPage() {
                 <div className="metric-tile__note">{latestSync?.feedName ?? 'Placeholder feed'}</div>
               </div>
               <div className="metric-tile">
-                <div className="metric-tile__label">Dataset Count Summary</div>
+                <div className="metric-tile__label">Properties Held</div>
                 <div className="metric-tile__value">{properties.length}</div>
                 <div className="metric-tile__note">
                   {residentialCount} Residential · {commercialCount} Commercial · {landCount} Land
                 </div>
               </div>
               <div className="metric-tile">
-                <div className="metric-tile__label">Sync History Entries</div>
+                <div className="metric-tile__label">Update Attempts Logged</div>
                 <div className="metric-tile__value">{syncLogs.length}</div>
                 <div className="metric-tile__note">
                   {syncLogs.filter((l) => l.status === 'Simulated Error').length} simulated error log(s)
@@ -1554,9 +1720,9 @@ export function AdminCrmPage() {
                   <thead>
                     <tr>
                       <th>Timestamp</th>
-                      <th>Feed Placeholder</th>
-                      <th>Checked</th>
-                      <th>Updated</th>
+                      <th>Source</th>
+                      <th>Listings checked</th>
+                      <th>Listings changed</th>
                       <th>Status</th>
                       <th>Notes</th>
                     </tr>
@@ -1598,9 +1764,9 @@ export function AdminCrmPage() {
         {/* SETTINGS */}
         {activeSection === 'settings' && (
           <div className="surface-card" style={{ padding: '1.75rem', maxWidth: '46rem' }}>
-            <h2 style={{ fontSize: '1.5rem', marginBottom: '0.35rem' }}>Brokerage Prototype Settings</h2>
+            <h2 style={{ fontSize: '1.5rem', marginBottom: '0.35rem' }}>Business details</h2>
             <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-slate)', marginBottom: '1.25rem' }}>
-              Configure placeholder contact details and MLS attribution copy shown across the site.
+              Sample contact details and the legal notice about listing data, shown across the site.
             </p>
             <form
               className="form-stack"

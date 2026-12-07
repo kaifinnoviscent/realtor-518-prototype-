@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   BookmarkPlus,
@@ -10,10 +10,14 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
+import { InfoTip } from '../components/InfoTip';
 import { PropertyCard } from '../components/PropertyCard';
 import { ModalDialog } from '../components/ModalDialog';
 import { SchematicMap } from '../components/SchematicMap';
+import { PROPERTY_STATUS_HELP } from '../data/help';
 import { usePrototype } from '../state/PrototypeContext';
+import { trackEvent } from '../utils/analytics';
+import { matchesSearch } from '../utils/search';
 import { formatCompactPrice, formatPrice } from '../utils/format';
 import { thumbImageSrc } from '../utils/images';
 import { smoothBehavior } from '../utils/motion';
@@ -71,26 +75,9 @@ export function PropertiesPage() {
   };
 
   const filtered = useMemo(() => {
-    const queryLower = q.trim().toLowerCase();
-    const minP = minPrice ? Number(minPrice) : 0;
-    const maxP = maxPrice ? Number(maxPrice) : Infinity;
-    const minBeds = beds ? Number(beds) : 0;
-    const minBaths = baths ? Number(baths) : 0;
-
-    const list = properties.filter((item) => {
-      if (savedOnly && !favorites.includes(item.id)) return false;
-      if (queryLower) {
-        const hay = `${item.title} ${item.address} ${item.city} ${item.neighborhood} ${item.mlsNumber} ${item.zip}`.toLowerCase();
-        if (!hay.includes(queryLower)) return false;
-      }
-      if (category && item.category !== category) return false;
-      if (propertyType && item.propertyType !== propertyType) return false;
-      if (status && item.status !== status) return false;
-      if (item.price < minP || item.price > maxP) return false;
-      if (minBeds > 0 && (item.beds === null || item.beds < minBeds)) return false;
-      if (minBaths > 0 && (item.baths === null || item.baths < minBaths)) return false;
-      return true;
-    });
+    const list = properties.filter(
+      (item) => (!savedOnly || favorites.includes(item.id)) && matchesSearch(item, searchParams)
+    );
 
     return [...list].sort((a, b) => {
       switch (sort) {
@@ -105,7 +92,24 @@ export function PropertiesPage() {
           return Number(b.featured) - Number(a.featured) || b.price - a.price;
       }
     });
-  }, [properties, favorites, savedOnly, q, category, propertyType, status, minPrice, maxPrice, beds, baths, sort]);
+  }, [properties, favorites, savedOnly, searchParams, sort]);
+
+  // Which filters visitors use (not what they typed). Waits for typing to settle.
+  const usedFilters = [
+    q && 'Keyword',
+    category && 'Category',
+    propertyType && 'Property type',
+    status && 'Status',
+    (minPrice || maxPrice) && 'Price',
+    (beds || baths) && 'Beds / baths',
+  ]
+    .filter(Boolean)
+    .join(' + ');
+  useEffect(() => {
+    if (!usedFilters) return;
+    const timer = window.setTimeout(() => trackEvent('search', usedFilters), 1200);
+    return () => window.clearTimeout(timer);
+  }, [usedFilters]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -296,9 +300,21 @@ export function PropertiesPage() {
               </div>
 
               <div className="field">
-                <label className="field__label" htmlFor="filter-status">
-                  Status
-                </label>
+                <div className="label-row">
+                  <label className="field__label" htmlFor="filter-status">
+                    Status
+                  </label>
+                  <InfoTip topic="what each status means">
+                    <dl>
+                      {Object.entries(PROPERTY_STATUS_HELP).map(([name, meaning]) => (
+                        <div key={name}>
+                          <dt>{name}</dt>
+                          <dd>{meaning}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </InfoTip>
+                </div>
                 <select
                   id="filter-status"
                   className="field__select"

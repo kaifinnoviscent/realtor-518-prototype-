@@ -13,6 +13,7 @@ import type {
   ManagedBuyerRecord,
   MarketArticle,
   MlsSyncLog,
+  PageContent,
   PropertyListing,
   SavedSearch,
 } from '../types/domain';
@@ -41,7 +42,14 @@ export type EnquirySubmitResult = { ok: true } | { ok: false; reason: 'duplicate
 export interface PrototypeContextValue {
   properties: PropertyListing[];
   advisors: AdvisorProfile[];
+  /** Every article, including drafts. Public pages use `publishedArticles`. */
   articles: MarketArticle[];
+  publishedArticles: MarketArticle[];
+  pageContent: PageContent;
+  /** Creates the article, or replaces the one with the same id. */
+  saveArticle: (article: MarketArticle) => void;
+  deleteArticle: (articleId: string) => void;
+  updatePageContent: (next: PageContent) => void;
   demoRole: DemoRole;
   isAdminDemoSignedIn: boolean;
   isBuyerSignedIn: boolean;
@@ -85,6 +93,7 @@ export interface PrototypeContextValue {
     email: string;
     phone: string;
     propertyId?: string;
+    agentId?: string;
     propertyTitle: string;
     type: 'Enquiry' | 'Showing Request' | 'General Contact';
     requestedDate?: string;

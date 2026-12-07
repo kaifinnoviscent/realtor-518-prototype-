@@ -132,14 +132,17 @@ export function AdvisorProfilePage() {
             </div>
 
             <aside className="detail-sticky-rail">
-              <div className="surface-card" style={{ padding: '1.75rem' }}>
+              <div id="contact" className="surface-card" style={{ padding: '1.75rem', scrollMarginTop: '6rem' }}>
                 <h2 style={{ fontSize: '1.4rem', marginBottom: '0.35rem' }}>
                   Contact {advisor.name}
                 </h2>
                 <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-slate)', marginBottom: '1.25rem' }}>
-                  Send a direct consultation or showing request (logged in Admin CRM Demo).
+                  Your message goes to {advisor.name.split(' ')[0]}’s lead list in the staff dashboard
+                  (demo only, nothing is emailed).
                 </p>
                 <EnquiryForm
+                  key={advisor.id}
+                  agentId={advisor.id}
                   propertyTitle={`Advisor Consultation — ${advisor.name}`}
                   defaultType="General Contact"
                   allowTypeToggle={false}

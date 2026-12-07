@@ -12,9 +12,13 @@ import {
   Trash2,
   UserCog,
 } from 'lucide-react';
+import { InfoTip } from '../components/InfoTip';
+import { PageHelp } from '../components/PageHelp';
 import { PropertyCard } from '../components/PropertyCard';
 import { usePrototype } from '../state/PrototypeContext';
 import type { BuyerEnquiry } from '../types/domain';
+import { formatPrice } from '../utils/format';
+import { matchesSearch } from '../utils/search';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -27,6 +31,17 @@ function enquiryBadgeClass(status: BuyerEnquiry['status']) {
 }
 
 type BuyerTab = 'overview' | 'favorites' | 'searches' | 'recent' | 'enquiries' | 'profile' | 'notifications';
+
+const TAB_HELP: Record<BuyerTab, string> = {
+  overview: 'Your private area on the website. The boxes below show what you have saved and sent; click one to open it.',
+  favorites: 'Homes you marked with the heart, kept together so you can compare them.',
+  searches:
+    'A saved search remembers your filters (area, price, size). At launch you get an email when a new home matches. You choose how often.',
+  recent: 'The last homes you opened, newest first, so you can find them again.',
+  enquiries: 'Messages and visit requests you sent. The status updates when our staff act on them.',
+  profile: 'Your contact details, so an agent can reach you.',
+  notifications: 'Choose which emails you want. This demo shows a preview and sends nothing.',
+};
 
 const TABS: { id: BuyerTab; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
@@ -58,7 +73,7 @@ export function BuyerPortalPage() {
   } = usePrototype();
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = (searchParams.get('tab') as BuyerTab) || 'overview';
+  const activeTab: BuyerTab = TABS.find((t) => t.id === searchParams.get('tab'))?.id ?? 'overview';
 
   const [profileForm, setProfileForm] = useState({
     fullName: buyerAccount.fullName,
@@ -145,6 +160,18 @@ export function BuyerPortalPage() {
     .map((id) => properties.find((p) => p.id === id))
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
 
+  const matches = (queryParams: string) => {
+    const params = new URLSearchParams(queryParams);
+    return properties.filter((p) => matchesSearch(p, params));
+  };
+  const matchCount = (queryParams: string) => {
+    const count = matches(queryParams).length;
+    return `${count} propert${count === 1 ? 'y' : 'ies'}`;
+  };
+  // The alert preview is built from the newest saved search and the listings that match it today.
+  const previewSearch = savedSearches[0];
+  const previewMatches = previewSearch ? matches(previewSearch.queryParams).slice(0, 3) : [];
+
   const setTab = (tab: BuyerTab) => {
     setSearchParams({ tab }, { replace: true });
   };
@@ -212,6 +239,11 @@ export function BuyerPortalPage() {
             </nav>
 
             <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+              {TAB_HELP[activeTab] && (
+                <PageHelp key={activeTab} id={`buyer-${activeTab}`} title="What is this?">
+                  {TAB_HELP[activeTab]}
+                </PageHelp>
+              )}
               {activeTab === 'overview' && (
                 <>
                   <div className="grid-4">
@@ -401,6 +433,9 @@ export function BuyerPortalPage() {
                                 <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-slate)', marginTop: '0.2rem' }}>
                                   {search.criteriaSummary} · Saved {search.createdAt}
                                 </div>
+                                <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, marginTop: '0.2rem' }}>
+                                  {matchCount(search.queryParams)} matching now
+                                </div>
                               </>
                             )}
                           </div>
@@ -485,9 +520,16 @@ export function BuyerPortalPage() {
 
               {activeTab === 'enquiries' && (
                 <div className="surface-card" style={{ padding: '1.5rem' }}>
-                  <h2 style={{ fontSize: '1.6rem', marginBottom: '1rem' }}>
+                  <h2 style={{ fontSize: '1.6rem', marginBottom: '0.5rem' }}>
                     Enquiry &amp; Showing Request History
                   </h2>
+                  <div className="label-row" style={{ marginBottom: '1rem', fontSize: 'var(--text-sm)', color: 'var(--color-slate)' }}>
+                    What each status means
+                    <InfoTip topic="request progress">
+                      “Logged” or “Showing Pending” means we received it, and “Reviewed” means someone has read it.
+                      It changes to Contacted, Showing Scheduled, Qualified or Archived as staff update it.
+                    </InfoTip>
+                  </div>
                   {buyerEnquiries.length === 0 ? (
                     <div className="empty-state">
                       <p style={{ color: 'var(--color-slate)' }}>
@@ -713,6 +755,45 @@ export function BuyerPortalPage() {
                       </span>
                     </label>
                   </div>
+
+                  <h3 style={{ fontSize: '1.35rem', margin: '1.75rem 0 0.75rem' }}>
+                    What a saved search email would look like
+                  </h3>
+                  {!emailPreferences.savedSearchDigest ? (
+                    <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-slate)' }}>
+                      Saved search emails are turned off above, so you would not receive one.
+                    </p>
+                  ) : !previewSearch ? (
+                    <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-slate)' }}>
+                      Save a search first. <Link to="/properties" style={{ textDecoration: 'underline' }}>Go to property search</Link>
+                    </p>
+                  ) : (
+                    <div className="email-preview">
+                      <div className="email-preview__head">
+                        <span>To: {buyerAccount.email}</span>
+                        <strong>
+                          Subject: {matchCount(previewSearch.queryParams)} for “{previewSearch.name}”
+                        </strong>
+                        <span>Preview only. No email is sent.</span>
+                      </div>
+                      <div className="email-preview__body">
+                        {previewMatches.length === 0 ? (
+                          <span>No properties match this search today, so no email would be sent.</span>
+                        ) : (
+                          previewMatches.map((p) => (
+                            <div key={p.id}>
+                              <Link to={`/properties/${p.id}`} style={{ fontWeight: 600, textDecoration: 'underline' }}>
+                                {p.title}
+                              </Link>
+                              <div style={{ color: 'var(--color-slate)' }}>
+                                {formatPrice(p.price)} · {p.city}
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

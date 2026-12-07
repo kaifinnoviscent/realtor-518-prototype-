@@ -12,7 +12,7 @@ This repository contains a complete, interactive frontend demonstration of a reg
 
 - **Public Storefront:** Architectural editorial homepage, property discovery, listing details, advisory directory, buyer/seller resources, market insights, and consultation forms.
 - **Buyer Portal:** Simulated buyer registration/sign-in, isolated multi-account portfolios, saved properties, saved searches (create, rename, cadence, delete + Undo), recently viewed history, enquiry history, profile management, and email alert toggles.
-- **Admin & CRM Console:** Operational dashboard derived from live demo state, lead/showing triage, sorting, advisor assignment, internal notes, buyer account inspection/pause/activate, listings search/filter/editing, homepage CMS + 6-slot featured cap, simulated MLS sync (running/success/failure logs), brokerage settings, and CSV exports with formula-injection protection.
+- **Admin & CRM Console:** Operational dashboard derived from live demo state, lead/showing triage, sorting, advisor assignment, internal notes, buyer account inspection/pause/activate, listings search/filter/editing, website content management (homepage, page text, articles) with a 6-slot featured cap, visitor analytics counts, simulated MLS sync (running/success/failure logs), brokerage settings, and CSV exports with formula-injection protection.
 
 ### Prototype Limitations
 
@@ -29,7 +29,8 @@ This repository contains a complete, interactive frontend demonstration of a reg
 - CMS-driven hero headline, announcement ribbon, brokerage intro, and 6-slot featured listings grid.
 - Category entry points (Residential, Commercial, Land & Acreage, Open Houses) with live inventory counts.
 - Advisor directory with office filtering, monogram tiles, and dedicated advisor profiles (with not-found handling for unknown IDs).
-- Buyer & seller resource guides, FAQ & privacy notice (`/resources#faq-privacy`), and sample Market Insights briefs (`/insights#slug`).
+- Buyer & seller guides (steps, saved checklist, mortgage and sale-proceeds estimators, Q&A), privacy notice (`/resources#faq-privacy`), and sample Market Insights briefs (`/insights#slug`).
+- **How this demo works** (`/guide`): plain-language walkthrough, glossary, and what is working, partly working or simulated.
 
 ### Property Discovery (`/properties`) & Details (`/properties/:id`)
 - URL-synchronized keyword/MLS search, category, property type, status (`Active`, `New Listing`, `Open House`, `Under Contract`), non-invertible min/max price range, bedrooms/bathrooms, saved-only filter (`?saved=1`), sorting, and 6-per-page pagination.
@@ -43,13 +44,16 @@ This repository contains a complete, interactive frontend demonstration of a reg
 - Multi-account isolation and switching between demo buyers without cross-account data leakage.
 - Operational dashboard tiles, saved properties, saved search editing/renaming/deletion with persistent Undo toast, enquiry history synchronized with Admin CRM status updates, profile validation, and alert toggles.
 
-### Admin & CRM Console (`/admin`)
+### Staff Dashboard (`/admin`)
+Every section opens with a short "What is this page?" explanation, and unfamiliar terms have a help button.
+
 - Live-derived metrics for leads, triage queue, showing requests, inventory breakdown, buyer accounts, featured slots, and latest MLS check.
 - Leads & Showing Requests workspace with status pills, search, sorting (`Newest`, `Oldest`, `Name`, `Status`), scoped inspector, advisor assignment, per-lead note drafts, and CSV export.
 - Buyer Accounts search, profile/activity inspector (saved listings & enquiries), status pause/activate toggle, and CSV export.
-- Listings Overview search, category/status filters, listing editor (status, price, open house slot), featured toggle (capped at 6), and CSV export.
-- Website CMS live editing with `Discard Changes`, validation, and confirmation.
-- MLS Sync simulator with `Running`, `Simulated Success`, and `Simulated Error` states, timestamp/count summaries, and log history.
+- Property Listings search, category/status filters, listing editor (status, price, open house slot), featured toggle (capped at 6), and CSV export.
+- Website Content: homepage editing with `Discard Changes`, page text for About/Resources/Insights/Contact, and articles (draft, publish, edit, delete).
+- Visitor Analytics: counts of page views, property views, searches, saves and enquiries from this browser only; events are also pushed to `window.dataLayer` for a future analytics account.
+- MLS Listing Feed simulator with `Running`, `Simulated Success`, and `Simulated Error` states, timestamp/count summaries, and log history.
 - Brokerage Settings with validation, `Restore Default Settings` confirmation, and `Reset All Demo Data` confirmation.
 
 ---
@@ -151,7 +155,7 @@ python scripts/generate-parcel-illustrations.py                      # regenerat
 ### Resetting Demo Data
 
 - Click **Reset Demo** in the dark top prototype ribbon (public site) and confirm in the dialog, **or**
-- Open **Admin & CRM Console → Settings → Reset All Demo Data** and confirm, **or**
+- Open **Staff Dashboard → Settings → Reset All Demo Data** and confirm, **or**
 - Clear `518-realty-demo-state-v2` from browser `localStorage`.
 
 ---

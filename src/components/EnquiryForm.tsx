@@ -4,6 +4,8 @@ import { usePrototype } from '../state/PrototypeContext';
 
 interface EnquiryFormProps {
   propertyId?: string;
+  /** Send the lead to this agent (used on an agent's own profile). */
+  agentId?: string;
   propertyTitle: string;
   defaultType?: 'Enquiry' | 'Showing Request' | 'General Contact';
   allowTypeToggle?: boolean;
@@ -37,6 +39,7 @@ function isValidOptionalPhone(value: string): boolean {
 
 export function EnquiryForm({
   propertyId,
+  agentId,
   propertyTitle,
   defaultType = 'Enquiry',
   allowTypeToggle = true,
@@ -179,6 +182,7 @@ export function EnquiryForm({
       email: email.trim(),
       phone: phone.trim(),
       propertyId,
+      agentId,
       propertyTitle,
       type: requestType,
       requestedDate:
@@ -209,10 +213,10 @@ export function EnquiryForm({
             {requestType} recorded in demonstration workspace
           </strong>
           <p style={{ marginBottom: '0.75rem' }}>
-            Thank you, {name}. No live email is sent in this prototype.{' '}
+            Thank you, {name}. This is a demo: your request is kept in this browser only, and no email is sent.{' '}
             {isBuyerSignedIn
-              ? 'Your request is logged in your Buyer Portal enquiry history and the Admin CRM lead inbox.'
-              : 'Your request is logged in the Admin CRM lead inbox. Sign in to track requests in a Buyer Portal.'}
+              ? 'You can follow it in your Buyer Portal enquiry history or the Staff Dashboard.'
+              : 'You can see it in the Staff Dashboard, or sign in to track requests in a Buyer Portal.'}
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
             {onDone && (

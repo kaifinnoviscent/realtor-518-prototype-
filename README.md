@@ -172,4 +172,35 @@ All engineering, UX, visual, accessibility, functional, and delivery reports are
 - [Accessibility Audit](./docs/acceptance/accessibility-audit.md)
 - [Functional Test Report](./docs/acceptance/functional-test-report.md)
 - [Issue Register](./docs/acceptance/issue-register.md)
+- [Netlify Deployment Record](./docs/deployment/netlify-deployment.md)
 - Visual evidence captures: `docs/acceptance/screenshots/` (`before/`, `after/`, `e2e/`, `reviewer/`)
+
+---
+
+## 9. Netlify Deployment
+
+### Live Prototype & Build Settings
+
+- **Live URL:** `https://518-realty-prototype.netlify.app`
+- **Netlify Site Name:** `518-realty-prototype`
+- **Build Command:** `npm run build` (`tsc -b && vite build`)
+- **Publish Directory:** `dist`
+- **Node Version:** `24` (declared in `.nvmrc` and `netlify.toml`)
+- **Environment Variables Required:** None. The prototype runs entirely client-side with local `localStorage` persistence.
+
+### SPA Routing & Security Headers (`netlify.toml`)
+
+- **SPA Fallback:** `[[redirects]]` routes `/*` to `/index.html` with status `200` so direct navigation and browser refreshes on nested React Router routes (`/properties/prop-101`, `/advisors/adv-1`, `/buyer`, `/admin`) resolve cleanly without overriding static files in `public/` or `assets/`.
+- **Headers:** `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, and `Cache-Control: public, max-age=31536000, immutable` on `/assets/*`.
+
+### Deployment Procedure & Verification
+
+1. Ensure local checks pass (`npm run lint && npm run build`).
+2. Deploy via Netlify Git Continuous Deployment (linking `netlify.toml` at repo root) or Netlify CLI (`netlify deploy --prod` after linking, ensuring `.netlify/` remains gitignored).
+3. Verify the live URL by checking HTTP 200 on `/` and nested routes (`/properties/prop-101`, `/buyer`, `/admin`), testing interactive discovery/buyer/admin flows, confirming `0` console/page/network errors, and checking responsive layouts (`1440px` to `320px`).
+
+### Prototype Limitations on Live Hosting
+
+- MLS/RESO feeds, authentication, email alerts, and CRM storage remain **simulated in browser `localStorage`** (`518-realty-demo-state-v2`) with no backend database.
+- The map is a schematic corridor view, not a live geocoded map.
+- Analytics and external email delivery (Amazon SES) are not connected.

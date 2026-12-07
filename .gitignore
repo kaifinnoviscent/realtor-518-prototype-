@@ -6,9 +6,10 @@ dist/
 coverage/
 *.tsbuildinfo
 
-# Vite & tool caches
+# Vite, Netlify & tool caches
 .vite/
 .cache/
+.netlify/
 
 # Playwright outputs
 playwright-report/

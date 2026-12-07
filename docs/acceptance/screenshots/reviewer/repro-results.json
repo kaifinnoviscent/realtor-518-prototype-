@@ -1,0 +1,144 @@
+{
+  "map-pin-hover-hijack": [
+    {
+      "run": 1,
+      "chose": "$295k",
+      "pressed": [
+        "$295k"
+      ],
+      "dock": "$295,000DEMO-518-1215Kinderhook Meadow & Hardwood AcreageLot"
+    },
+    {
+      "run": 2,
+      "chose": "$295k",
+      "pressed": [
+        "$295k"
+      ],
+      "dock": "$295,000DEMO-518-1215Kinderhook Meadow & Hardwood AcreageLot"
+    }
+  ],
+  "undo-toast": [
+    {
+      "run": 1,
+      "focusAfterDelete": "H2",
+      "tabsToUndo": 21,
+      "msToReach": 56,
+      "undoPresentAfter8_6sWithHover": 1
+    },
+    {
+      "run": 2,
+      "focusAfterDelete": "H2",
+      "tabsToUndo": 21,
+      "msToReach": 70,
+      "undoPresentAfter8_6sWithHover": 1
+    }
+  ],
+  "showing-success-focus": [
+    {
+      "run": 1,
+      "active": "BODY \n    Skip to main content518 R"
+    },
+    {
+      "run": 2,
+      "active": "BODY \n    Skip to main content518 R"
+    }
+  ],
+  "cms-7th-featured": [
+    {
+      "run": 1,
+      "heading": "Featured Homepage Listings (7)",
+      "pressedCount": 7,
+      "homepageCount": 6,
+      "kinderhookShown": false
+    },
+    {
+      "run": 2,
+      "heading": "Featured Homepage Listings (7)",
+      "pressedCount": 7,
+      "homepageCount": 6,
+      "kinderhookShown": false
+    }
+  ],
+  "csv": [
+    {
+      "sec": "leads",
+      "download": "518-realty-leads-demo.csv",
+      "lines": 6
+    },
+    {
+      "sec": "showings",
+      "download": "518-realty-showings-demo.csv",
+      "lines": 3
+    },
+    {
+      "sec": "buyers",
+      "download": "518-realty-buyers-demo.csv",
+      "lines": 4
+    },
+    {
+      "sec": "listings",
+      "download": "518-realty-listings-demo.csv",
+      "lines": 11
+    }
+  ],
+  "mobile-first-card": [
+    {
+      "vp": "390x844",
+      "firstCardTop": 842,
+      "viewportH": 844,
+      "ribbonHeight": 135
+    },
+    {
+      "vp": "320x640",
+      "firstCardTop": 965,
+      "viewportH": 640,
+      "ribbonHeight": 171
+    }
+  ],
+  "confirm-dialog-focus": [
+    {
+      "run": 1,
+      "initialFocus": "Close dialog",
+      "afterEsc": "Reset All Demo Data"
+    },
+    {
+      "run": 2,
+      "initialFocus": "Close dialog",
+      "afterEsc": "Reset All Demo Data"
+    }
+  ],
+  "contrast": [
+    {
+      "filterChip": {
+        "fg": "rgb(22, 48, 38)",
+        "bg": "rgb(232,239,233)",
+        "ratio": 12.09
+      },
+      "clearAll": {
+        "fg": "rgb(27, 30, 28)",
+        "bg": "rgb(255,255,255)",
+        "ratio": 16.81
+      },
+      "map": {
+        "district": {
+          "color": "rgba(22, 48, 38, 0.62)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "10px 700",
+          "boardBg": "rgba(0, 0, 0, 0) / radial-gradient(circle at 22% 28%, rgba(108, 135, 118, 0.16), rgba(0, 0, 0, 0) 45%), radial-gradient(circle at 75% 65%, "
+        },
+        "header": {
+          "color": "rgb(22, 48, 38)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "12px 600",
+          "boardBg": "rgba(0, 0, 0, 0) / radial-gradient(circle at 22% 28%, rgba(108, 135, 118, 0.16), rgba(0, 0, 0, 0) 45%), radial-gradient(circle at 75% 65%, "
+        },
+        "scale": {
+          "color": "rgb(74, 81, 76)",
+          "bg": "rgba(250, 247, 242, 0.85)",
+          "font": "12px 500",
+          "boardBg": "rgba(0, 0, 0, 0) / radial-gradient(circle at 22% 28%, rgba(108, 135, 118, 0.16), rgba(0, 0, 0, 0) 45%), radial-gradient(circle at 75% 65%, "
+        }
+      }
+    }
+  ]
+}
